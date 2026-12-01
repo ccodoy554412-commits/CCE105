@@ -1,80 +1,80 @@
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Queue;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
 
 // ==========================================
-// MODULE 1: PATIENT OBJECT
+// MODULE 1: PATIENT OBJECT (Eye Clinic)
 // ==========================================
-class Patient {
+class EyePatient {
     int id;
     String name;
     String doctor;
     String type; // "Regular" or "Emergency"
-    int priority; // 1-5 for Emergency
+    int priority; // 1-5 for Emergency (5 = most critical eye injury)
+    String condition; // e.g., "Glaucoma", "Cataract", "Corneal Abrasion"
 
-    public Patient(int id, String name, String doctor, String type, int priority) {
+    public EyePatient(int id, String name, String doctor, String type, int priority, String condition) {
         this.id = id;
         this.name = name;
         this.doctor = doctor;
         this.type = type;
         this.priority = priority;
+        this.condition = condition;
     }
 }
 
 // ==========================================
-// MODULE 2: PHARMACY ORDER (From Restaurant System)
-// Min-Heap based on prep time
+// MODULE 2: LENS LAB ORDER (From Restaurant System)
+// Min-Heap based on lens prep time
 // ==========================================
-class PharmacyOrder implements Comparable<PharmacyOrder> {
+class LensOrder implements Comparable<LensOrder> {
     private String patientName;
-    private String medicine;
-    private int prepTime;
+    private String lensType; // e.g., "Progressive", "Bifocal", "Single Vision"
+    private int prepTime; // minutes
 
-    public PharmacyOrder(String patientName, String medicine, int prepTime) {
+    public LensOrder(String patientName, String lensType, int prepTime) {
         this.patientName = patientName;
-        this.medicine = medicine;
+        this.lensType = lensType;
         this.prepTime = prepTime;
     }
     public String getPatientName() { return patientName; }
-    public String getMedicine() { return medicine; }
+    public String getLensType() { return lensType; }
     public int getPrepTime() { return prepTime; }
 
     @Override
-    public int compareTo(PharmacyOrder other) {
+    public int compareTo(LensOrder other) {
         return Integer.compare(this.prepTime, other.prepTime); // Min-Heap
     }
 }
 
 // ==========================================
-// MODULE 3: BST FOR PATIENT REGISTRY (From Enrollment / BST Exercises)
+// MODULE 3: BST FOR PATIENT EYE RECORD REGISTRY
 // ==========================================
-class PatientNode {
-    Patient patient;
-    PatientNode left, right;
+class EyePatientNode {
+    EyePatient patient;
+    EyePatientNode left, right;
 
-    public PatientNode(Patient patient) {
+    public EyePatientNode(EyePatient patient) {
         this.patient = patient;
         left = right = null;
     }
 }
 
-class PatientBST {
-    PatientNode root;
+class EyePatientBST {
+    EyePatientNode root;
 
     // Insert (Recursive)
-    public void insert(Patient patient) {
+    public void insert(EyePatient patient) {
         root = insertRec(root, patient);
     }
-    private PatientNode insertRec(PatientNode root, Patient patient) {
-        if (root == null) return new PatientNode(patient);
+    private EyePatientNode insertRec(EyePatientNode root, EyePatient patient) {
+        if (root == null) return new EyePatientNode(patient);
         if (patient.id < root.patient.id) {
             root.left = insertRec(root.left, patient);
         } else if (patient.id > root.patient.id) {
@@ -89,7 +89,7 @@ class PatientBST {
     public void delete(int id) {
         root = deleteRec(root, id);
     }
-    private PatientNode deleteRec(PatientNode root, int id) {
+    private EyePatientNode deleteRec(EyePatientNode root, int id) {
         if (root == null) return root;
         if (id < root.patient.id) {
             root.left = deleteRec(root.left, id);
@@ -103,8 +103,8 @@ class PatientBST {
         }
         return root;
     }
-    private Patient minValue(PatientNode root) {
-        Patient minv = root.patient;
+    private EyePatient minValue(EyePatientNode root) {
+        EyePatient minv = root.patient;
         while (root.left != null) {
             minv = root.left.patient;
             root = root.left;
@@ -113,10 +113,10 @@ class PatientBST {
     }
 
     // Search
-    public PatientNode search(int id) {
+    public EyePatientNode search(int id) {
         return searchRec(root, id);
     }
-    private PatientNode searchRec(PatientNode root, int id) {
+    private EyePatientNode searchRec(EyePatientNode root, int id) {
         if (root == null || root.patient.id == id) return root;
         if (root.patient.id > id) return searchRec(root.left, id);
         return searchRec(root.right, id);
@@ -127,15 +127,15 @@ class PatientBST {
         model.setRowCount(0);
         inorderRec(root, model);
     }
-    private void inorderRec(PatientNode root, DefaultTableModel model) {
+    private void inorderRec(EyePatientNode root, DefaultTableModel model) {
         if (root != null) {
             inorderRec(root.left, model);
-            model.addRow(new Object[]{root.patient.id, root.patient.name, root.patient.doctor, root.patient.type});
+            model.addRow(new Object[]{root.patient.id, root.patient.name, root.patient.doctor, root.patient.type, root.patient.condition});
             inorderRec(root.right, model);
         }
     }
 
-    // Traversals (From BST Traversal Exercise)
+    // Traversals
     public String getTraversals() {
         StringBuilder sb = new StringBuilder();
         sb.append("Pre-Order: ").append(preOrder(root)).append("\n");
@@ -143,41 +143,41 @@ class PatientBST {
         sb.append("Post-Order: ").append(postOrder(root)).append("\n");
         return sb.toString();
     }
-    private String preOrder(PatientNode node) {
+    private String preOrder(EyePatientNode node) {
         if (node == null) return "";
         return node.patient.id + " " + preOrder(node.left) + preOrder(node.right);
     }
-    private String inOrder(PatientNode node) {
+    private String inOrder(EyePatientNode node) {
         if (node == null) return "";
         return inOrder(node.left) + node.patient.id + " " + inOrder(node.right);
     }
-    private String postOrder(PatientNode node) {
+    private String postOrder(EyePatientNode node) {
         if (node == null) return "";
         return postOrder(node.left) + postOrder(node.right) + node.patient.id + " ";
     }
 }
 
 // ==========================================
-// MODULE 4: MAX HEAP FOR EMERGENCY PATIENTS (From Heap Visualizer)
+// MODULE 4: MAX HEAP FOR EMERGENCY EYE PATIENTS
 // ==========================================
-class EmergencyHeap {
-    private final ArrayList<Patient> heap = new ArrayList<>();
+class EyeEmergencyHeap {
+    private final ArrayList<EyePatient> heap = new ArrayList<>();
 
-    public void insert(Patient patient) {
+    public void insert(EyePatient patient) {
         heap.add(patient);
         siftUp(heap.size() - 1);
     }
-    public Patient extractMax() {
+    public EyePatient extractMax() {
         if (heap.isEmpty()) return null;
-        Patient max = heap.get(0);
-        Patient last = heap.remove(heap.size() - 1);
+        EyePatient max = heap.get(0);
+        EyePatient last = heap.remove(heap.size() - 1);
         if (!heap.isEmpty()) {
             heap.set(0, last);
             siftDown(0);
         }
         return max;
     }
-    public ArrayList<Patient> getHeapData() { return heap; }
+    public ArrayList<EyePatient> getHeapData() { return heap; }
     public boolean isEmpty() { return heap.isEmpty(); }
 
     private void siftUp(int index) {
@@ -205,21 +205,21 @@ class EmergencyHeap {
         }
     }
     private void swap(int i, int j) {
-        Patient temp = heap.get(i);
+        EyePatient temp = heap.get(i);
         heap.set(i, heap.get(j));
         heap.set(j, temp);
     }
 }
 
 // ==========================================
-// MODULE 5: HEAP VISUAL PANEL (From Heap Visualizer)
+// MODULE 5: HEAP VISUAL PANEL
 // ==========================================
-class HeapVisualPanel extends JPanel {
-    private final EmergencyHeap heap;
+class EyeHeapVisualPanel extends JPanel {
+    private final EyeEmergencyHeap heap;
     private final int nodeRadius = 20;
     private final int rowHeight = 60;
 
-    public HeapVisualPanel(EmergencyHeap heap) {
+    public EyeHeapVisualPanel(EyeEmergencyHeap heap) {
         this.heap = heap;
         setBackground(Color.WHITE);
         setPreferredSize(new Dimension(400, 300));
@@ -231,17 +231,17 @@ class HeapVisualPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        ArrayList<Patient> data = heap.getHeapData();
+        ArrayList<EyePatient> data = heap.getHeapData();
         if (data.isEmpty()) {
             g2.setColor(Color.LIGHT_GRAY);
             g2.setFont(new Font("SansSerif", Font.BOLD, 16));
-            g2.drawString("Emergency Heap Empty", getWidth() / 2 - 100, getHeight() / 2);
+            g2.drawString("Emergency Eye Triage Empty", getWidth() / 2 - 110, getHeight() / 2);
             return;
         }
         drawNode(g2, 0, getWidth() / 2, 40, getWidth() / 4, data);
     }
 
-    private void drawNode(Graphics2D g2, int index, int x, int y, int hGap, ArrayList<Patient> data) {
+    private void drawNode(Graphics2D g2, int index, int x, int y, int hGap, ArrayList<EyePatient> data) {
         if (index >= data.size()) return;
         int leftChild = 2 * index + 1;
         int rightChild = 2 * index + 2;
@@ -277,51 +277,51 @@ class HeapVisualPanel extends JPanel {
 }
 
 // ==========================================
-// MAIN GUI: HOSPITAL MANAGEMENT SYSTEM (TABBED)
+// MAIN GUI: OPHTHALMOLOGIST CLINIC SYSTEM
 // ==========================================
-public class HospitalSystem extends JFrame {
+public class EyeClinicSystem extends JFrame {
     
-    // --- Hospital Module Variables ---
-    private final Queue<Patient> regularQueue = new LinkedList<>();
-    private final EmergencyHeap emergencyHeap = new EmergencyHeap();
-    private final PatientBST patientBST = new PatientBST();
+    // --- Patient Module Variables ---
+    private final Queue<EyePatient> regularQueue = new LinkedList<>();
+    private final EyeEmergencyHeap emergencyHeap = new EyeEmergencyHeap();
+    private final EyePatientBST patientBST = new EyePatientBST();
     
     private JTextField txtId, txtName;
-    private JComboBox<String> cmbDoctor, cmbType, cmbPriority;
+    private JComboBox<String> cmbDoctor, cmbType, cmbPriority, cmbCondition;
     private JTextArea currentServingArea, traversalArea;
     private DefaultTableModel regularTableModel, emergencyTableModel, registryTableModel;
-    private HeapVisualPanel heapVisualPanel;
+    private EyeHeapVisualPanel heapVisualPanel;
     private int orderCounter = 1;
     private int patientIdCounter = 1;
 
-    // --- Pharmacy Module Variables ---
-    private PriorityQueue<PharmacyOrder> pharmacyHeap = new PriorityQueue<>();
-    private JTextField pharmNameField, pharmItemField, pharmTimeField;
-    private DefaultTableModel pharmTableModel;
+    // --- Lens Lab Module Variables ---
+    private PriorityQueue<LensOrder> lensHeap = new PriorityQueue<>();
+    private JTextField lensNameField, lensTypeField, lensTimeField;
+    private DefaultTableModel lensTableModel;
 
     // --- Manasa Module Variables ---
     private JTextField txtN, txtA, txtB;
     private JTextArea manasaResultArea;
 
-    public HospitalSystem() {
-        setTitle("Complete Hospital Management System (All Exercises Integrated)");
+    public EyeClinicSystem() {
+        setTitle("Ophthalmologist Clinic Management System (All Exercises Integrated)");
         setSize(1300, 850);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
         JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.addTab("Patient Management", createHospitalPanel());
-        tabbedPane.addTab("Pharmacy Orders (Min-Heap)", createPharmacyPanel());
-        tabbedPane.addTab("Manasa & Stones (Supply Calc)", createManasaPanel());
+        tabbedPane.addTab("Patient Management", createPatientPanel());
+        tabbedPane.addTab("Lens Lab Orders (Min-Heap)", createLensLabPanel());
+        tabbedPane.addTab("Lens Supply Calculator (Manasa)", createManasaPanel());
 
         add(tabbedPane, BorderLayout.CENTER);
     }
 
     // ==========================================
-    // TAB 1: HOSPITAL PATIENT MANAGEMENT
+    // TAB 1: PATIENT MANAGEMENT
     // ==========================================
-    private JPanel createHospitalPanel() {
+    private JPanel createPatientPanel() {
         JPanel mainPanel = new JPanel(new BorderLayout());
 
         JPanel controlPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -336,8 +336,12 @@ public class HospitalSystem extends JFrame {
         controlPanel.add(txtName);
         
         controlPanel.add(new JLabel("Doctor:"));
-        cmbDoctor = new JComboBox<>(new String[]{"Dr. One", "Dr. Two", "Dr. Three"});
+        cmbDoctor = new JComboBox<>(new String[]{"Dr. Reyes", "Dr. Santos", "Dr. Cruz"});
         controlPanel.add(cmbDoctor);
+        
+        controlPanel.add(new JLabel("Condition:"));
+        cmbCondition = new JComboBox<>(new String[]{"Check-up", "Cataract", "Glaucoma", "Corneal Abrasion", "Retinal Detachment"});
+        controlPanel.add(cmbCondition);
         
         controlPanel.add(new JLabel("Type:"));
         cmbType = new JComboBox<>(new String[]{"Regular", "Emergency"});
@@ -370,8 +374,8 @@ public class HospitalSystem extends JFrame {
         servingPanel.add(new JScrollPane(currentServingArea), BorderLayout.CENTER);
         
         JPanel registryPanel = new JPanel(new BorderLayout());
-        registryPanel.setBorder(BorderFactory.createTitledBorder("Patient Registry (BST - In-Order)"));
-        registryTableModel = new DefaultTableModel(new String[]{"ID", "Name", "Doctor", "Type"}, 0);
+        registryPanel.setBorder(BorderFactory.createTitledBorder("Patient Eye Record Registry (BST - In-Order)"));
+        registryTableModel = new DefaultTableModel(new String[]{"ID", "Name", "Doctor", "Type", "Condition"}, 0);
         JTable registryTable = new JTable(registryTableModel);
         registryPanel.add(new JScrollPane(registryTable), BorderLayout.CENTER);
         
@@ -390,22 +394,22 @@ public class HospitalSystem extends JFrame {
         JPanel rightPanel = new JPanel(new BorderLayout());
         
         JPanel heapPanel = new JPanel(new BorderLayout());
-        heapPanel.setBorder(BorderFactory.createTitledBorder("Emergency Max Heap Visualizer"));
-        heapVisualPanel = new HeapVisualPanel(emergencyHeap);
+        heapPanel.setBorder(BorderFactory.createTitledBorder("Emergency Eye Triage Max Heap"));
+        heapVisualPanel = new EyeHeapVisualPanel(emergencyHeap);
         heapPanel.add(new JScrollPane(heapVisualPanel), BorderLayout.CENTER);
         
         JPanel tablesPanel = new JPanel(new GridLayout(1, 2, 5, 5));
         
-        emergencyTableModel = new DefaultTableModel(new String[]{"Priority", "Name", "Doctor"}, 0);
+        emergencyTableModel = new DefaultTableModel(new String[]{"Priority", "Name", "Condition"}, 0);
         JTable emergencyTable = new JTable(emergencyTableModel);
         JPanel emPanel = new JPanel(new BorderLayout());
-        emPanel.setBorder(BorderFactory.createTitledBorder("Emergency Waiting (Priority)"));
+        emPanel.setBorder(BorderFactory.createTitledBorder("Emergency Eye Triage (Priority)"));
         emPanel.add(new JScrollPane(emergencyTable), BorderLayout.CENTER);
         
-        regularTableModel = new DefaultTableModel(new String[]{"Order", "Name", "Doctor"}, 0);
+        regularTableModel = new DefaultTableModel(new String[]{"Order", "Name", "Condition"}, 0);
         JTable regularTable = new JTable(regularTableModel);
         JPanel regPanel = new JPanel(new BorderLayout());
-        regPanel.setBorder(BorderFactory.createTitledBorder("Regular Waiting (FIFO)"));
+        regPanel.setBorder(BorderFactory.createTitledBorder("Regular Eye Clinic (FIFO)"));
         regPanel.add(new JScrollPane(regularTable), BorderLayout.CENTER);
         
         tablesPanel.add(emPanel);
@@ -436,19 +440,20 @@ public class HospitalSystem extends JFrame {
             }
             int id = txtId.getText().trim().isEmpty() ? patientIdCounter++ : Integer.parseInt(txtId.getText().trim());
             String doctor = (String) cmbDoctor.getSelectedItem();
+            String condition = (String) cmbCondition.getSelectedItem();
             String type = (String) cmbType.getSelectedItem();
             int priority = type.equals("Emergency") ? Integer.parseInt((String) cmbPriority.getSelectedItem()) : 0;
             
-            Patient p = new Patient(id, name, doctor, type, priority);
+            EyePatient p = new EyePatient(id, name, doctor, type, priority, condition);
             patientBST.insert(p);
             updateRegistryTable();
             
             if (type.equals("Emergency")) {
                 emergencyHeap.insert(p);
-                emergencyTableModel.addRow(new Object[]{priority, name, doctor});
+                emergencyTableModel.addRow(new Object[]{priority, name, condition});
             } else {
                 regularQueue.add(p);
-                regularTableModel.addRow(new Object[]{orderCounter++, name, doctor});
+                regularTableModel.addRow(new Object[]{orderCounter++, name, condition});
             }
             heapVisualPanel.repaint();
             txtId.setText("");
@@ -460,7 +465,7 @@ public class HospitalSystem extends JFrame {
     }
     
     private void processNext() {
-        Patient p = null;
+        EyePatient p = null;
         if (!emergencyHeap.isEmpty()) {
             p = emergencyHeap.extractMax();
             for (int i = 0; i < emergencyTableModel.getRowCount(); i++) {
@@ -475,8 +480,9 @@ public class HospitalSystem extends JFrame {
         }
         
         if (p != null) {
-            currentServingArea.setText("Name: " + p.name + "\nType: " + p.type + 
-                (p.type.equals("Emergency") ? " (" + p.priority + ")" : "") + 
+            currentServingArea.setText("Name: " + p.name + "\nCondition: " + p.condition + 
+                "\nType: " + p.type + 
+                (p.type.equals("Emergency") ? " (Priority " + p.priority + ")" : "") + 
                 "\nDoctor: " + p.doctor);
             heapVisualPanel.repaint();
         } else {
@@ -489,7 +495,7 @@ public class HospitalSystem extends JFrame {
             int id = Integer.parseInt(txtId.getText().trim());
             patientBST.delete(id);
             updateRegistryTable();
-            JOptionPane.showMessageDialog(this, "Patient ID " + id + " deleted from registry.");
+            JOptionPane.showMessageDialog(this, "Patient ID " + id + " deleted from eye record registry.");
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Enter a valid ID to delete from registry.");
         }
@@ -501,123 +507,123 @@ public class HospitalSystem extends JFrame {
     }
 
     // ==========================================
-    // TAB 2: PHARMACY ORDERS (From Restaurant Heap System)
+    // TAB 2: LENS LAB ORDERS (From Restaurant Heap System)
     // ==========================================
-    private JPanel createPharmacyPanel() {
+    private JPanel createLensLabPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         
         JPanel inputPanel = new JPanel(new GridLayout(2, 4, 8, 8));
         inputPanel.setBorder(new EmptyBorder(10, 10, 10, 10));
         inputPanel.setBackground(new Color(245, 245, 245));
         
-        pharmNameField = new JTextField();
-        pharmItemField = new JTextField();
-        pharmTimeField = new JTextField();
+        lensNameField = new JTextField();
+        lensTypeField = new JTextField();
+        lensTimeField = new JTextField();
         
         inputPanel.add(new JLabel("Patient Name:"));
-        inputPanel.add(new JLabel("Medicine:"));
+        inputPanel.add(new JLabel("Lens Type:"));
         inputPanel.add(new JLabel("Prep Time (Mins):"));
         inputPanel.add(new JLabel("Action:"));
-        inputPanel.add(pharmNameField);
-        inputPanel.add(pharmItemField);
-        inputPanel.add(pharmTimeField);
+        inputPanel.add(lensNameField);
+        inputPanel.add(lensTypeField);
+        inputPanel.add(lensTimeField);
         
-        JButton addButton = new JButton("Add Order (Push)");
+        JButton addButton = new JButton("Add Lens Order (Push)");
         addButton.setBackground(new Color(46, 139, 87));
         addButton.setForeground(Color.WHITE);
         inputPanel.add(addButton);
         
         panel.add(inputPanel, BorderLayout.NORTH);
         
-        pharmTableModel = new DefaultTableModel(new String[]{"Patient", "Medicine", "Prep Time (Mins)"}, 0);
-        JTable pharmTable = new JTable(pharmTableModel);
-        panel.add(new JScrollPane(pharmTable), BorderLayout.CENTER);
+        lensTableModel = new DefaultTableModel(new String[]{"Patient", "Lens Type", "Prep Time (Mins)"}, 0);
+        JTable lensTable = new JTable(lensTableModel);
+        panel.add(new JScrollPane(lensTable), BorderLayout.CENTER);
         
         JPanel controlPanel = new JPanel();
         controlPanel.setBorder(new EmptyBorder(10, 10, 10, 10));
-        JButton processButton = new JButton("Process Next Quick Order (Pop Heap)");
+        JButton processButton = new JButton("Process Next Quick Lens Order (Pop Heap)");
         processButton.setBackground(new Color(220, 20, 60));
         processButton.setForeground(Color.WHITE);
         controlPanel.add(processButton);
         panel.add(controlPanel, BorderLayout.SOUTH);
         
-        addButton.addActionListener(e -> addPharmacyOrder());
-        processButton.addActionListener(e -> processNextPharmacyOrder());
+        addButton.addActionListener(e -> addLensOrder());
+        processButton.addActionListener(e -> processNextLensOrder());
         
         return panel;
     }
     
-    private void addPharmacyOrder() {
-        String name = pharmNameField.getText().trim();
-        String item = pharmItemField.getText().trim();
-        String timeStr = pharmTimeField.getText().trim();
+    private void addLensOrder() {
+        String name = lensNameField.getText().trim();
+        String type = lensTypeField.getText().trim();
+        String timeStr = lensTimeField.getText().trim();
         
-        if (name.isEmpty() || item.isEmpty() || timeStr.isEmpty()) {
+        if (name.isEmpty() || type.isEmpty() || timeStr.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please fill in all fields!");
             return;
         }
         try {
             int time = Integer.parseInt(timeStr);
-            PharmacyOrder newOrder = new PharmacyOrder(name, item, time);
-            pharmacyHeap.add(newOrder);
-            refreshPharmTable();
-            pharmNameField.setText("");
-            pharmItemField.setText("");
-            pharmTimeField.setText("");
+            LensOrder newOrder = new LensOrder(name, type, time);
+            lensHeap.add(newOrder);
+            refreshLensTable();
+            lensNameField.setText("");
+            lensTypeField.setText("");
+            lensTimeField.setText("");
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Prep time must be a valid number!");
         }
     }
     
-    private void processNextPharmacyOrder() {
-        if (pharmacyHeap.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "No orders left in the queue!");
+    private void processNextLensOrder() {
+        if (lensHeap.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No lens orders left in the queue!");
             return;
         }
-        PharmacyOrder nextOrder = pharmacyHeap.poll();
+        LensOrder nextOrder = lensHeap.poll();
         JOptionPane.showMessageDialog(this, 
-                "Now Preparing:\nPatient: " + nextOrder.getPatientName() + 
-                "\nMedicine: " + nextOrder.getMedicine() + 
+                "Now Preparing Lens:\nPatient: " + nextOrder.getPatientName() + 
+                "\nLens Type: " + nextOrder.getLensType() + 
                 "\nPrep Time: " + nextOrder.getPrepTime() + " mins");
-        refreshPharmTable();
+        refreshLensTable();
     }
     
-    private void refreshPharmTable() {
-        pharmTableModel.setRowCount(0);
-        for (PharmacyOrder order : pharmacyHeap) {
-            pharmTableModel.addRow(new Object[]{order.getPatientName(), order.getMedicine(), order.getPrepTime()});
+    private void refreshLensTable() {
+        lensTableModel.setRowCount(0);
+        for (LensOrder order : lensHeap) {
+            lensTableModel.addRow(new Object[]{order.getPatientName(), order.getLensType(), order.getPrepTime()});
         }
     }
 
     // ==========================================
-    // TAB 3: MANASA AND STONES (Supply Calculator)
+    // TAB 3: MANASA AND STONES (Lens Supply Calculator)
     // ==========================================
     private JPanel createManasaPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(new Color(245, 245, 245));
 
         JPanel inputPanel = new JPanel(new GridBagLayout());
-        inputPanel.setBorder(BorderFactory.createTitledBorder("Manasa & Stones: Hospital Supply Distribution Solver"));
+        inputPanel.setBorder(BorderFactory.createTitledBorder("Lens Supply Calculator (Manasa & Stones)"));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         gbc.gridx = 0; gbc.gridy = 0;
-        inputPanel.add(new JLabel("Number of non-zero stones (n):"), gbc);
+        inputPanel.add(new JLabel("Number of deliveries (n):"), gbc);
         txtN = new JTextField(10);
         gbc.gridx = 1; inputPanel.add(txtN, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1;
-        inputPanel.add(new JLabel("Difference a:"), gbc);
+        inputPanel.add(new JLabel("Shipment size a (lenses):"), gbc);
         txtA = new JTextField(10);
         gbc.gridx = 1; inputPanel.add(txtA, gbc);
 
         gbc.gridx = 0; gbc.gridy = 2;
-        inputPanel.add(new JLabel("Difference b:"), gbc);
+        inputPanel.add(new JLabel("Shipment size b (lenses):"), gbc);
         txtB = new JTextField(10);
         gbc.gridx = 1; inputPanel.add(txtB, gbc);
 
-        JButton btnCalculate = new JButton("Calculate Possible Last Stones");
+        JButton btnCalculate = new JButton("Calculate Possible Total Lenses");
         gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
         inputPanel.add(btnCalculate, gbc);
 
@@ -646,7 +652,7 @@ public class HospitalSystem extends JFrame {
             }
 
             List<Integer> results = stones(n, a, b);
-            StringBuilder sb = new StringBuilder("Possible Last Stone Values:\n");
+            StringBuilder sb = new StringBuilder("Possible Total Lens Counts After " + (n-1) + " Deliveries:\n");
             for (int val : results) {
                 sb.append(val).append(" ");
             }
@@ -674,6 +680,6 @@ public class HospitalSystem extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new CompleteHospitalSystem().setVisible(true));
+        SwingUtilities.invokeLater(() -> new EyeClinicSystem().setVisible(true));
     }
 }
