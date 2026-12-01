@@ -161,3 +161,5 @@ public class group_project extends JFrame implements StoneCalculationADT {
         SwingUtilities.invokeLater(() -> new group_project().setVisible(true));
     }
 }
+
+// to whom it may conern this is a group project for DATA STRUCTURE AND ALGORITHM class.
