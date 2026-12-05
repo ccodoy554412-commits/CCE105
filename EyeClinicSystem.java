@@ -1,4 +1,5 @@
 import java.awt.*;
+import java.io.*;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -123,6 +124,20 @@ class EyePatientBST {
                 root.patient.type, root.patient.condition, root.patient.needs
             });
             inorderRec(root.right, model);
+        }
+    }
+
+    // --- SAVE/Load Helpers for BST ---
+    public void saveToFile(PrintWriter writer) {
+        saveRec(root, writer);
+    }
+    private void saveRec(EyePatientNode node, PrintWriter writer) {
+        if (node != null) {
+            saveRec(node.left, writer);
+            EyePatient p = node.patient;
+            writer.println(p.id + "," + p.name + "," + p.doctor + "," + 
+                           p.type + "," + p.priority + "," + p.condition + "," + p.needs);
+            saveRec(node.right, writer);
         }
     }
 
@@ -282,6 +297,11 @@ public class EyeClinicSystem extends JFrame {
     private JComboBox<String> cmbSupplyType;
     private JTextArea manasaResultArea;
 
+    // File names for persistence
+    private static final String PATIENTS_FILE = "eye_clinic_patients.txt";
+    private static final String LENS_FILE = "eye_clinic_lens_orders.txt";
+    private static final String SUPPLIES_FILE = "eye_clinic_supplies.txt";
+
     public EyeClinicSystem() {
         setTitle("Ophthalmologist Clinic Management System");
         setSize(1350, 850);
@@ -295,12 +315,115 @@ public class EyeClinicSystem extends JFrame {
         tabbedPane.addTab("Supply Calculator", createManasaPanel());
 
         add(tabbedPane, BorderLayout.CENTER);
+
+        // Load saved data on startup
+        loadAllData();
     }
 
+    // SAVE & LOAD LOGIC
+    
+    private void saveAllData() {
+        try {
+            // 1. Save Patients (from BST)
+            try (PrintWriter writer = new PrintWriter(new FileWriter(PATIENTS_FILE))) {
+                patientBST.saveToFile(writer);
+            }
+
+            // 2. Save Lens Orders (from PriorityQueue)
+            try (PrintWriter writer = new PrintWriter(new FileWriter(LENS_FILE))) {
+                for (LensOrder order : lensHeap) {
+                    writer.println(order.getPatientName() + "," + order.getLensType() + "," + order.getPrepTime());
+                }
+            }
+
+            // 3. Save Supply Calculation History (just the most recent result)
+            try (PrintWriter writer = new PrintWriter(new FileWriter(SUPPLIES_FILE))) {
+                writer.println(manasaResultArea.getText());
+            }
+
+            JOptionPane.showMessageDialog(this, "All data saved successfully to local files!");
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Error saving data: " + ex.getMessage());
+        }
+    }
+
+    private void loadAllData() {
+        //Load Patients into BST, Queues, and Tables
+        File patientFile = new File(PATIENTS_FILE);
+        if (patientFile.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(patientFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String[] parts = line.split(",");
+                    if (parts.length == 7) {
+                        int id = Integer.parseInt(parts[0]);
+                        String name = parts[1];
+                        String doctor = parts[2];
+                        String type = parts[3];
+                        int priority = Integer.parseInt(parts[4]);
+                        String condition = parts[5];
+                        String needs = parts[6];
+                        
+                        EyePatient p = new EyePatient(id, name, doctor, type, priority, condition, needs);
+                        
+                        patientBST.insert(p);
+                        patientIdCounter = Math.max(patientIdCounter, id + 1);
+
+                        if (type.equals("Emergency")) {
+                            emergencyHeap.insert(p);
+                            emergencyTableModel.addRow(new Object[]{priority, name, condition, needs});
+                        } else {
+                            regularQueue.add(p);
+                            regularTableModel.addRow(new Object[]{orderCounter++, name, condition, needs});
+                        }
+                    }
+                }
+                updateRegistryTable();
+                heapVisualPanel.repaint();
+            } catch (Exception ex) {
+                System.out.println("Error loading patients: " + ex.getMessage());
+            }
+        }
+
+        // 2. Load Lens Orders
+        File lensFile = new File(LENS_FILE);
+        if (lensFile.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(lensFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String[] parts = line.split(",");
+                    if (parts.length == 3) {
+                        LensOrder order = new LensOrder(parts[0], parts[1], Integer.parseInt(parts[2]));
+                        lensHeap.add(order);
+                    }
+                }
+                refreshLensTable();
+            } catch (Exception ex) {
+                System.out.println("Error loading lens orders: " + ex.getMessage());
+            }
+        }
+
+        // 3. Load Supply History
+        File supplyFile = new File(SUPPLIES_FILE);
+        if (supplyFile.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(supplyFile))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line).append("\n");
+                }
+                manasaResultArea.setText(sb.toString());
+            } catch (Exception ex) {
+                System.out.println("Error loading supply history: " + ex.getMessage());
+            }
+        }
+    }
+
+    // TAB 1: PATIENT MANAGEMENT
     private JPanel createPatientPanel() {
         JPanel mainPanel = new JPanel(new BorderLayout());
 
-        JPanel controlPanel = new JPanel(new GridLayout(2, 1));
+        JPanel controlPanel = new JPanel(new GridLayout(3, 1));
         controlPanel.setBackground(new Color(240, 242, 245));
         
         JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -337,9 +460,17 @@ public class EyeClinicSystem extends JFrame {
         row2.add(btnAdd);
         row2.add(btnProcess);
         row2.add(btnDelete);
+
+        JPanel row3 = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        row3.setBackground(new Color(240, 242, 245));
+        JButton btnSave = new JButton("Save All Data");
+        btnSave.setBackground(new Color(46, 139, 87));
+        btnSave.setForeground(Color.WHITE);
+        row3.add(btnSave);
         
         controlPanel.add(row1);
         controlPanel.add(row2);
+        controlPanel.add(row3);
         mainPanel.add(controlPanel, BorderLayout.NORTH);
 
         JSplitPane mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
@@ -405,6 +536,7 @@ public class EyeClinicSystem extends JFrame {
         btnAdd.addActionListener(e -> addPatient());
         btnProcess.addActionListener(e -> processNext());
         btnDelete.addActionListener(e -> deleteRegistry());
+        btnSave.addActionListener(e -> saveAllData());
 
         return mainPanel;
     }
@@ -491,6 +623,7 @@ public class EyeClinicSystem extends JFrame {
         traversalArea.setText(patientBST.getTraversals());
     }
 
+    // TAB 2: LENS LAB ORDERS (Min-Heap)
     private JPanel createLensLabPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         
@@ -577,6 +710,7 @@ public class EyeClinicSystem extends JFrame {
         }
     }
 
+    // TAB 3: SUPPLY CALCULATOR
     private JPanel createManasaPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(new Color(245, 245, 245));
